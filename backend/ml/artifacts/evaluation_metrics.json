@@ -1,0 +1,296 @@
+{
+  "trained_at": "2026-12-17T16:00:21.125641+00:00",
+  "selected_model": "Calibrated Linear SVM (Balanced + TF-IDF)",
+  "decision_threshold": 0.415,
+  "dataset": {
+    "dataset_name": "Employment Scam Aegean Dataset (EMSCAD)",
+    "raw_total_postings": 17880,
+    "raw_fraudulent_postings": 866,
+    "raw_genuine_postings": 17014,
+    "raw_fraud_rate_percent": 4.84,
+    "duplicates_removed": 444,
+    "deduplicated_total_postings": 17436,
+    "deduplicated_fraudulent_postings": 851,
+    "deduplicated_genuine_postings": 16585,
+    "deduplicated_fraud_rate_percent": 4.88
+  },
+  "split": {
+    "strategy": "Stratified 80/20 split after exact deduplication",
+    "random_state": 42,
+    "train_samples": 13948,
+    "train_fraud_samples": 681,
+    "test_samples": 3488,
+    "test_fraud_samples": 170
+  },
+  "training_cv_comparison": {
+    "Calibrated Logistic Regression (Balanced + TF-IDF)": {
+      "threshold": 0.34,
+      "accuracy": 0.9805,
+      "roc_auc": 0.9755,
+      "pr_auc": 0.8521,
+      "brier_score": 0.0153,
+      "fraud_class": {
+        "precision": 0.8141,
+        "recall": 0.7783,
+        "f1_score": 0.7958
+      },
+      "genuine_class": {
+        "precision": 0.9886,
+        "recall": 0.9909,
+        "f1_score": 0.9898
+      },
+      "false_positive_rate": 0.0091,
+      "false_negative_rate": 0.2217,
+      "confusion_matrix": {
+        "true_negatives": 13146,
+        "false_positives": 121,
+        "false_negatives": 151,
+        "true_positives": 530
+      }
+    },
+    "Calibrated Linear SVM (Balanced + TF-IDF)": {
+      "threshold": 0.415,
+      "accuracy": 0.9851,
+      "roc_auc": 0.9797,
+      "pr_auc": 0.8958,
+      "brier_score": 0.0124,
+      "fraud_class": {
+        "precision": 0.9002,
+        "recall": 0.7812,
+        "f1_score": 0.8365
+      },
+      "genuine_class": {
+        "precision": 0.9888,
+        "recall": 0.9956,
+        "f1_score": 0.9922
+      },
+      "false_positive_rate": 0.0044,
+      "false_negative_rate": 0.2188,
+      "confusion_matrix": {
+        "true_negatives": 13208,
+        "false_positives": 59,
+        "false_negatives": 149,
+        "true_positives": 532
+      }
+    }
+  },
+  "held_out_test_metrics": {
+    "threshold": 0.415,
+    "accuracy": 0.9885,
+    "roc_auc": 0.9916,
+    "pr_auc": 0.9339,
+    "brier_score": 0.0096,
+    "fraud_class": {
+      "precision": 0.9062,
+      "recall": 0.8529,
+      "f1_score": 0.8788
+    },
+    "genuine_class": {
+      "precision": 0.9925,
+      "recall": 0.9955,
+      "f1_score": 0.994
+    },
+    "false_positive_rate": 0.0045,
+    "false_negative_rate": 0.1471,
+    "confusion_matrix": {
+      "true_negatives": 3303,
+      "false_positives": 15,
+      "false_negatives": 25,
+      "true_positives": 145
+    }
+  },
+  "held_out_test_metrics_at_0_50": {
+    "threshold": 0.5,
+    "accuracy": 0.9871,
+    "roc_auc": 0.9916,
+    "pr_auc": 0.9339,
+    "brier_score": 0.0096,
+    "fraud_class": {
+      "precision": 0.9139,
+      "recall": 0.8118,
+      "f1_score": 0.8598
+    },
+    "genuine_class": {
+      "precision": 0.9904,
+      "recall": 0.9961,
+      "f1_score": 0.9932
+    },
+    "false_positive_rate": 0.0039,
+    "false_negative_rate": 0.1882,
+    "confusion_matrix": {
+      "true_negatives": 3305,
+      "false_positives": 13,
+      "false_negatives": 32,
+      "true_positives": 138
+    }
+  },
+  "top_global_fraud_features": [
+    {
+      "feature": "body_tfidf__link urltoken",
+      "weight": 1.4356
+    },
+    {
+      "feature": "body_tfidf__using link",
+      "weight": 1.2991
+    },
+    {
+      "feature": "body_tfidf__line requirements",
+      "weight": 1.1723
+    },
+    {
+      "feature": "body_tfidf__apply using",
+      "weight": 1.1481
+    },
+    {
+      "feature": "body_tfidf__accion",
+      "weight": 1.0665
+    },
+    {
+      "feature": "body_tfidf__link",
+      "weight": 0.9986
+    },
+    {
+      "feature": "title_tfidf__customer assistant",
+      "weight": 0.8818
+    },
+    {
+      "feature": "title_tfidf__administrative",
+      "weight": 0.8817
+    },
+    {
+      "feature": "location_tfidf__my",
+      "weight": 0.8529
+    },
+    {
+      "feature": "title_tfidf__rn",
+      "weight": 0.8379
+    },
+    {
+      "feature": "title_tfidf__position",
+      "weight": 0.8284
+    },
+    {
+      "feature": "body_tfidf__timejob",
+      "weight": 0.8237
+    },
+    {
+      "feature": "body_tfidf__money",
+      "weight": 0.7814
+    },
+    {
+      "feature": "title_tfidf__bilingual",
+      "weight": 0.7732
+    },
+    {
+      "feature": "location_tfidf__california",
+      "weight": 0.7581
+    },
+    {
+      "feature": "title_tfidf__network marketing",
+      "weight": 0.7362
+    },
+    {
+      "feature": "body_tfidf__accion story",
+      "weight": 0.7344
+    },
+    {
+      "feature": "title_tfidf__subsea",
+      "weight": 0.7311
+    },
+    {
+      "feature": "body_tfidf__offshore",
+      "weight": 0.7183
+    },
+    {
+      "feature": "title_tfidf__data entry",
+      "weight": 0.7139
+    }
+  ],
+  "top_global_genuine_features": [
+    {
+      "feature": "body_tfidf__companies",
+      "weight": -0.59
+    },
+    {
+      "feature": "body_tfidf__recruitment",
+      "weight": -0.587
+    },
+    {
+      "feature": "body_tfidf__search",
+      "weight": -0.5766
+    },
+    {
+      "feature": "body_tfidf__growing",
+      "weight": -0.5437
+    },
+    {
+      "feature": "body_tfidf__clients",
+      "weight": -0.5187
+    },
+    {
+      "feature": "body_tfidf__web",
+      "weight": -0.5177
+    },
+    {
+      "feature": "body_tfidf__client",
+      "weight": -0.5089
+    },
+    {
+      "feature": "body_tfidf__basic computer",
+      "weight": -0.4949
+    },
+    {
+      "feature": "body_tfidf__agency",
+      "weight": -0.4911
+    },
+    {
+      "feature": "body_tfidf__fun",
+      "weight": -0.4699
+    },
+    {
+      "feature": "body_tfidf__allied",
+      "weight": -0.4698
+    },
+    {
+      "feature": "body_tfidf__experience",
+      "weight": -0.4667
+    },
+    {
+      "feature": "body_tfidf__reliable",
+      "weight": -0.4646
+    },
+    {
+      "feature": "body_tfidf__day day",
+      "weight": -0.4606
+    },
+    {
+      "feature": "location_tfidf__gr",
+      "weight": -0.4579
+    },
+    {
+      "feature": "body_tfidf__urltoken urltoken",
+      "weight": -0.438
+    },
+    {
+      "feature": "body_tfidf__right",
+      "weight": -0.4323
+    },
+    {
+      "feature": "body_tfidf__houston",
+      "weight": -0.4296
+    },
+    {
+      "feature": "body_tfidf__creative",
+      "weight": -0.4294
+    },
+    {
+      "feature": "body_tfidf__helps",
+      "weight": -0.4288
+    }
+  ],
+  "limitations": [
+    "Trained on the Employment Scam Aegean Dataset (EMSCAD, 2012-2014 English job postings); modern scam patterns (e.g., Telegram/WhatsApp task scams or crypto-payment recruitment lures) may differ from historical text distributions.",
+    "Predictions reflect statistical similarity to fraudulent vs. legitimate job text and do not verify corporate registration, recruiter identity, or domain ownership.",
+    "Unusual or brief legitimate job postings from new startups may receive elevated risk scores if they omit concrete technical requirements or role specifics."
+  ]
+}
