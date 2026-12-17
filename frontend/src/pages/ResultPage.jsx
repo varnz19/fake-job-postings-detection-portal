@@ -16,7 +16,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import RiskGauge from '../components/RiskGauge';
-import { PredictionBadge, RiskCategoryBadge, SeverityBadge } from '../components/StatusBadge';
+import {
+  PredictionBadge,
+  RiskCategoryBadge,
+  SeverityBadge,
+  SourceTypeBadge,
+} from '../components/StatusBadge';
 import { deleteAnalysisById, fetchAnalysisById } from '../services/api';
 
 export default function ResultPage() {
@@ -163,6 +168,7 @@ export default function ResultPage() {
         <div className="card result-summary-grid">
           <div className="result-job-meta">
             <div className="result-badges-row">
+              <SourceTypeBadge sourceType={analysis.source_type} />
               <PredictionBadge
                 prediction={analysis.prediction}
                 isFraudulent={analysis.is_fraudulent}
@@ -171,6 +177,9 @@ export default function ResultPage() {
               <span className="result-timestamp">Analyzed {formattedDate}</span>
             </div>
 
+            {analysis.instant_verdict && (
+              <div className="result-verdict-kicker">{analysis.instant_verdict}</div>
+            )}
             <h1 className="result-job-title">{analysis.job_title}</h1>
 
             <div className="result-meta-pills">

@@ -41,6 +41,16 @@ def get_db():
 
 
 def init_db():
-    """Initialize database tables if they do not exist."""
+    """Initialize database tables and apply lightweight column migrations if needed."""
+    from sqlalchemy import inspect, text
     import models.analysis  # noqa: F401
+
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    if "job_analyses" in inspector.get_table_names():
+        existing_cols = {col["name"] for col in inspector.get_columns("job_analyses")}
+        if "source_type" not in existing_cols:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("ALTER TABLE job_analyses ADD COLUMN source_type VARCHAR(32) NOT NULL DEFAULT 'job_posting'")
+                )

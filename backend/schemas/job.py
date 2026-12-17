@@ -1,9 +1,9 @@
 import re
 from datetime import datetime
-from typing import Dict, List, Literal, Optional
+from typing import List, Literal, Optional
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 HTML_SCRIPT_TAG_RE = re.compile(r"<\s*/?\s*(script|iframe|object|embed)[^>]*>", re.IGNORECASE)
@@ -21,6 +21,8 @@ ALLOWED_EMPLOYMENT_TYPES = {
     "Unspecified",
 }
 
+SourceTypeLiteral = Literal["email", "message", "link", "job_posting"]
+
 
 def sanitize_plain_text(value: str, preserve_newlines: bool = False) -> str:
     """Strip control characters, dangerous script tags, and excessive whitespace."""
@@ -37,8 +39,8 @@ def sanitize_plain_text(value: str, preserve_newlines: bool = False) -> str:
 
 def validate_safe_optional_url(raw_url: Optional[str], field_label: str) -> Optional[str]:
     """
-    Validate and normalize a URL without ever opening or executing it.
-    Only http:// and https:// schemes with valid domain names are permitted.
+    Validate and normalize a URL to http:// or https:// with a valid domain name.
+    Rejects javascript:, data:, file:, and other dangerous schemes.
     """
     if raw_url is None:
         return None
@@ -49,7 +51,6 @@ def validate_safe_optional_url(raw_url: Optional[str], field_label: str) -> Opti
     if len(cleaned) > 500:
         raise ValueError(f"{field_label} must be 500 characters or fewer.")
 
-    # Reject dangerous URI schemes immediately
     lower_val = cleaned.lower()
     if ":" in lower_val:
         scheme_candidate = lower_val.split(":", 1)[0].strip()
@@ -65,72 +66,68 @@ def validate_safe_optional_url(raw_url: Optional[str], field_label: str) -> Opti
 
     hostname = (parsed.hostname or "").strip().lower()
     if not hostname or not HOSTNAME_RE.match(hostname):
-        raise ValueError(f"{field_label} must contain a valid domain name (e.g., https://company.com).")
+        raise ValueError(f"{field_label} must contain a valid domain name (e.g., https://company.com/job).")
 
     return cleaned
 
 
 class JobAnalyzeRequest(BaseModel):
+    """
+    Unified request supporting BOTH:
+    1. Instant single-paste checks: source_type in ('email', 'message', 'link') with raw_text or target_url.
+    2. Detailed job form submissions: source_type == 'job_posting' with structured fields.
+    """
+
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    job_title: str = Field(..., min_length=2, max_length=200, description="Title of the job posting")
-    company_name: str = Field(..., min_length=1, max_length=200, description="Hiring company or agency name")
-    job_location: str = Field(..., min_length=2, max_length=200, description="City, region, country, or Remote")
-    employment_type: str = Field(..., min_length=2, max_length=60, description="Employment arrangement")
-    salary_range: Optional[str] = Field(default=None, max_length=120, description="Optional compensation range")
-    company_website: Optional[str] = Field(default=None, max_length=500, description="Optional company website URL")
-    recruiter_email: Optional[str] = Field(default=None, max_length=254, description="Optional recruiter contact email")
-    job_description: str = Field(
-        ...,
-        min_length=30,
-        max_length=25000,
-        description="Full job description, requirements, and benefits text",
+    source_type: SourceTypeLiteral = Field(
+        default="job_posting",
+        description="Channel being analyzed: 'email', 'message', 'link', or 'job_posting'",
     )
-    application_url: Optional[str] = Field(default=None, max_length=500, description="Optional application link")
 
-    @field_validator("job_title")
-    @classmethod
-    def validate_job_title(cls, v: str) -> str:
-        cleaned = sanitize_plain_text(v)
-        if len(cleaned) < 2:
-            raise ValueError("Job title must contain at least 2 readable characters.")
-        return cleaned
+    # Instant mode fields
+    raw_text: Optional[str] = Field(
+        default=None,
+        max_length=25000,
+        description="Copied email body, SMS/WhatsApp/chat message, or pasted job text",
+    )
+    target_url: Optional[str] = Field(
+        default=None,
+        max_length=500,
+        description="Copied job link or application URL when source_type='link'",
+    )
 
-    @field_validator("company_name")
-    @classmethod
-    def validate_company_name(cls, v: str) -> str:
-        cleaned = sanitize_plain_text(v)
-        if len(cleaned) < 1:
-            raise ValueError("Company name is required.")
-        return cleaned
+    # Structured fields (optional in instant modes, required in job_posting mode)
+    job_title: Optional[str] = Field(default=None, max_length=200)
+    company_name: Optional[str] = Field(default=None, max_length=200)
+    job_location: Optional[str] = Field(default=None, max_length=200)
+    employment_type: Optional[str] = Field(default="Unspecified", max_length=60)
+    salary_range: Optional[str] = Field(default=None, max_length=120)
+    company_website: Optional[str] = Field(default=None, max_length=500)
+    recruiter_email: Optional[str] = Field(default=None, max_length=254)
+    job_description: Optional[str] = Field(default=None, max_length=25000)
+    application_url: Optional[str] = Field(default=None, max_length=500)
 
-    @field_validator("job_location")
+    @field_validator("job_title", "company_name", "job_location", "salary_range")
     @classmethod
-    def validate_job_location(cls, v: str) -> str:
+    def clean_short_fields(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
         cleaned = sanitize_plain_text(v)
-        if len(cleaned) < 2:
-            raise ValueError("Job location must contain at least 2 readable characters.")
-        return cleaned
+        return cleaned or None
 
     @field_validator("employment_type")
     @classmethod
-    def validate_employment_type(cls, v: str) -> str:
+    def validate_employment_type(cls, v: Optional[str]) -> str:
+        if v is None or not v.strip():
+            return "Unspecified"
         cleaned = sanitize_plain_text(v)
-        # Case-insensitive normalization to standard labels
         lookup = {item.lower(): item for item in ALLOWED_EMPLOYMENT_TYPES}
         normalized = lookup.get(cleaned.lower())
         if not normalized:
             allowed_list = ", ".join(sorted(ALLOWED_EMPLOYMENT_TYPES))
             raise ValueError(f"Employment type must be one of: {allowed_list}.")
         return normalized
-
-    @field_validator("salary_range")
-    @classmethod
-    def validate_salary_range(cls, v: Optional[str]) -> Optional[str]:
-        if v is None:
-            return None
-        cleaned = sanitize_plain_text(v)
-        return cleaned or None
 
     @field_validator("company_website")
     @classmethod
@@ -142,6 +139,11 @@ class JobAnalyzeRequest(BaseModel):
     def validate_application_url(cls, v: Optional[str]) -> Optional[str]:
         return validate_safe_optional_url(v, "Application URL")
 
+    @field_validator("target_url")
+    @classmethod
+    def validate_target_url(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_optional_url(v, "Copied link")
+
     @field_validator("recruiter_email")
     @classmethod
     def validate_recruiter_email(cls, v: Optional[str]) -> Optional[str]:
@@ -151,19 +153,50 @@ class JobAnalyzeRequest(BaseModel):
         if not cleaned:
             return None
         if len(cleaned) > 254 or not EMAIL_RE.match(cleaned):
-            raise ValueError("Please enter a valid recruiter email address (e.g., hiring@company.com).")
+            raise ValueError("Please enter a valid sender/recruiter email address (e.g., hiring@company.com).")
         return cleaned
 
-    @field_validator("job_description")
+    @field_validator("raw_text", "job_description")
     @classmethod
-    def validate_job_description(cls, v: str) -> str:
+    def clean_multiline_text(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
         cleaned = sanitize_plain_text(v, preserve_newlines=True)
-        if len(cleaned) < 30:
+        return cleaned or None
+
+    @model_validator(mode="after")
+    def check_mode_requirements(self) -> "JobAnalyzeRequest":
+        if self.source_type == "link":
+            link = self.target_url or self.application_url or self.company_website
+            if not link:
+                raise ValueError("Please paste a valid job link (e.g., https://company.com/jobs/123).")
+            self.target_url = link
+            return self
+
+        if self.source_type in {"email", "message"}:
+            body = self.raw_text or self.job_description
+            if not body or len(body) < 12:
+                label = "email" if self.source_type == "email" else "text message"
+                raise ValueError(f"Please paste the {label} content (at least 12 characters).")
+            self.raw_text = body
+            return self
+
+        # Default structured job_posting mode
+        if not self.job_title or len(self.job_title) < 2:
+            raise ValueError("Job title must contain at least 2 readable characters.")
+        if not self.company_name or len(self.company_name) < 1:
+            raise ValueError("Company name is required.")
+        if not self.job_location or len(self.job_location) < 2:
+            raise ValueError("Job location must contain at least 2 readable characters.")
+
+        desc = self.job_description or self.raw_text
+        if not desc or len(desc) < 30:
             raise ValueError("Job description must be at least 30 characters long for reliable analysis.")
-        word_count = len(re.findall(r"[A-Za-z]{2,}", cleaned))
+        word_count = len(re.findall(r"[A-Za-z]{2,}", desc))
         if word_count < 6:
             raise ValueError("Job description must contain at least 6 meaningful words.")
-        return cleaned
+        self.job_description = desc
+        return self
 
 
 class FeatureContributionSchema(BaseModel):
@@ -191,6 +224,7 @@ class ModelExplanationSchema(BaseModel):
     top_risk_signals: List[FeatureContributionSchema]
     top_legitimacy_signals: List[FeatureContributionSchema]
     methodology_note: str
+    link_fetch_note: Optional[str] = None
 
 
 class VerificationBreakdownSchema(BaseModel):
@@ -201,6 +235,10 @@ class VerificationBreakdownSchema(BaseModel):
 
 class JobAnalysisResponse(BaseModel):
     id: int
+    source_type: SourceTypeLiteral
+    instant_verdict: str
+    verdict_headline: str
+
     job_title: str
     company_name: str
     job_location: str
@@ -229,6 +267,7 @@ class JobAnalysisResponse(BaseModel):
 
 class HistorySummaryItem(BaseModel):
     id: int
+    source_type: str
     job_title: str
     company_name: str
     job_location: str

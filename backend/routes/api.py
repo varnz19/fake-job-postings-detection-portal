@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from config import APP_ENV
 from database.connection import get_db
-from ml.predictor import STANDARD_DISCLAIMER, predictor
+from ml.predictor import STANDARD_DISCLAIMER, compute_instant_verdict, predictor
 from models.analysis import JobAnalysis
 from routes.rate_limiter import enforce_analyze_rate_limit, enforce_general_rate_limit
 from schemas.job import (
@@ -25,8 +25,18 @@ router = APIRouter(prefix="/api", tags=["JobShield API"])
 
 
 def _row_to_full_response(row: JobAnalysis) -> JobAnalysisResponse:
+    src = row.source_type if getattr(row, "source_type", None) in {"email", "message", "link", "job_posting"} else "job_posting"
+    instant_verdict, verdict_headline = compute_instant_verdict(
+        is_fraudulent=bool(row.is_fraudulent),
+        risk_category=row.risk_category,
+        risk_score=row.risk_score,
+        source_type=src,
+    )
     return JobAnalysisResponse(
         id=row.id,
+        source_type=src,
+        instant_verdict=instant_verdict,
+        verdict_headline=verdict_headline,
         job_title=row.job_title,
         company_name=row.company_name,
         job_location=row.job_location,
@@ -53,8 +63,10 @@ def _row_to_full_response(row: JobAnalysis) -> JobAnalysisResponse:
 
 
 def _row_to_summary(row: JobAnalysis) -> HistorySummaryItem:
+    src = getattr(row, "source_type", None) or "job_posting"
     return HistorySummaryItem(
         id=row.id,
+        source_type=src,
         job_title=row.job_title,
         company_name=row.company_name,
         job_location=row.job_location,
@@ -78,7 +90,7 @@ def analyze_job_posting(
     payload: JobAnalyzeRequest,
     db: Session = Depends(get_db),
 ) -> JobAnalysisResponse:
-    """Analyze a job posting with the trained EMSCAD ML model and persist the assessment."""
+    """Analyze a copied email, SMS/chat message, job link, or full job posting and store the result."""
     if not predictor.is_loaded:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -88,15 +100,16 @@ def analyze_job_posting(
     result = predictor.analyze(payload)
 
     record = JobAnalysis(
-        job_title=payload.job_title,
-        company_name=payload.company_name,
-        job_location=payload.job_location,
-        employment_type=payload.employment_type,
+        source_type=result["source_type"],
+        job_title=result["resolved_job_title"],
+        company_name=result["resolved_company_name"],
+        job_location=result["resolved_job_location"],
+        employment_type=result["resolved_employment_type"],
         salary_range=payload.salary_range,
         company_website=payload.company_website,
-        recruiter_email=payload.recruiter_email,
-        application_url=payload.application_url,
-        job_description=payload.job_description,
+        recruiter_email=result["resolved_recruiter_email"],
+        application_url=result["resolved_application_url"],
+        job_description=result["resolved_job_description"],
         prediction=result["prediction"],
         is_fraudulent=result["is_fraudulent"],
         risk_score=result["risk_score"],
@@ -126,6 +139,7 @@ def list_analysis_history(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     risk_category: Optional[str] = Query(default=None),
+    source_type: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None, max_length=120),
     db: Session = Depends(get_db),
 ) -> HistoryListResponse:
@@ -134,6 +148,9 @@ def list_analysis_history(
 
     if risk_category and risk_category in {"Low", "Moderate", "High"}:
         query = query.filter(JobAnalysis.risk_category == risk_category)
+
+    if source_type and source_type in {"email", "message", "link", "job_posting"}:
+        query = query.filter(JobAnalysis.source_type == source_type)
 
     if search and search.strip():
         pattern = f"%{search.strip()}%"

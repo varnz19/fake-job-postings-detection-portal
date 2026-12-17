@@ -13,11 +13,14 @@ class JobAnalysis(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
 
-    # Submitted job details
+    # Channel / input mode: 'email' | 'message' | 'link' | 'job_posting'
+    source_type = Column(String(32), nullable=False, default="job_posting", index=True)
+
+    # Submitted or inferred job details
     job_title = Column(String(255), nullable=False, index=True)
     company_name = Column(String(255), nullable=False, index=True)
-    job_location = Column(String(255), nullable=False)
-    employment_type = Column(String(100), nullable=False)
+    job_location = Column(String(255), nullable=False, default="Unspecified")
+    employment_type = Column(String(100), nullable=False, default="Unspecified")
     salary_range = Column(String(150), nullable=True)
     company_website = Column(String(512), nullable=True)
     recruiter_email = Column(String(255), nullable=True)

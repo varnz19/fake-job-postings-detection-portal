@@ -3,20 +3,20 @@ import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertOctagon,
-  ArrowRight,
   BarChart3,
   CheckCircle2,
   Database,
   Eye,
-  FileSearch,
-  Lock,
+  Link2,
+  Mail,
+  MessageSquare,
   Shield,
   ShieldAlert,
   Sliders,
 } from 'lucide-react';
+import QuickScannerWidget from '../components/QuickScannerWidget';
 import { fetchDashboardStats } from '../services/api';
 
-// Verified EMSCAD dataset & held-out evaluation benchmark constants from evaluation_metrics.json
 const VERIFIED_BENCHMARK_FALLBACK = {
   dataset_name: 'Employment Scam Aegean Dataset (EMSCAD)',
   raw_total_postings: 17880,
@@ -44,9 +44,7 @@ export default function LandingPage() {
           setStoredTotal(data.total_analyzed);
         }
       })
-      .catch(() => {
-        // Fallback to verified offline EMSCAD training metrics if backend is offline
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -62,70 +60,40 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
-      {/* Hero Section */}
+      {/* Hero Section with Direct Paste-and-Check Scanner */}
       <section className="hero-section">
-        <div className="container hero-grid">
-          <div className="hero-content">
+        <div className="container">
+          <div className="hero-centered-intro">
             <div className="eyebrow-pill">
               <Shield size={14} />
-              <span>Trained on the 17,880-Record EMSCAD Corpus</span>
+              <span>Instant Scam Check &middot; Trained on 17,880 EMSCAD Job Postings</span>
             </div>
             <h1 className="hero-title">
               Your Next Job Should Be an Opportunity, Not a Scam.
             </h1>
-            <p className="hero-subtitle">
-              JobShield evaluates job postings using TF-IDF natural language vectorization and a
-              calibrated Linear Support Vector Machine. Receive a transparent fraud risk score,
-              feature-level model explanations, and clear verification boundaries before sharing
-              your personal data.
+            <p className="hero-subtitle-centered">
+              Got a suspicious recruiter text, email, or job link? Select the channel below, paste
+              what you received, and get an immediate ML and domain risk verdict.
             </p>
-            <div className="hero-actions">
-              <Link to="/detect" className="btn btn-primary btn-lg">
-                <span>Check a Job</span>
-                <ArrowRight size={18} />
+            <div className="hero-quick-links">
+              <Link to="/detect" className="btn btn-secondary btn-sm">
+                Open Full Analyzer
               </Link>
-              <a href="#how-it-works" onClick={scrollToHowItWorks} className="btn btn-secondary btn-lg">
-                <span>Learn How It Works</span>
+              <a href="#how-it-works" onClick={scrollToHowItWorks} className="btn btn-ghost btn-sm">
+                Learn How It Works
               </a>
+              {storedTotal !== null && storedTotal > 0 && (
+                <Link to="/history" className="hero-live-pill">
+                  <Activity size={13} />
+                  <span>{storedTotal} analyzed in history</span>
+                </Link>
+              )}
             </div>
-            {storedTotal !== null && storedTotal > 0 && (
-              <p className="hero-live-note">
-                <Activity size={14} />
-                <span>
-                  {storedTotal} {storedTotal === 1 ? 'posting' : 'postings'} analyzed in your current
-                  database workspace.
-                </span>
-              </p>
-            )}
           </div>
 
-          <div className="hero-preview-card card">
-            <div className="preview-header">
-              <span className="preview-kicker">Model Architecture Snapshot</span>
-              <span className="badge badge-genuine">Active ML Pipeline</span>
-            </div>
-            <div className="preview-body">
-              <div className="preview-metric-row">
-                <span>Classifier</span>
-                <strong>Calibrated Linear SVM (Balanced)</strong>
-              </div>
-              <div className="preview-metric-row">
-                <span>Feature Pipeline</span>
-                <strong>Multi-Field TF-IDF + Structural Signals</strong>
-              </div>
-              <div className="preview-metric-row">
-                <span>Training Split</span>
-                <strong>Stratified 80/20 (Deduplicated)</strong>
-              </div>
-              <div className="preview-metric-row">
-                <span>URL Safety Mode</span>
-                <strong>Offline Validation (Zero Auto-Fetch)</strong>
-              </div>
-            </div>
-            <div className="preview-footer">
-              <Lock size={14} />
-              <span>Predictions are probabilistic estimates, never blind guarantees.</span>
-            </div>
+          {/* Direct Email / Text Message / Link Instant Scanner */}
+          <div className="hero-scanner-box">
+            <QuickScannerWidget showFullFormTab={false} compact />
           </div>
         </div>
       </section>
@@ -200,42 +168,44 @@ export default function LandingPage() {
       <section id="how-it-works" className="section">
         <div className="container">
           <div className="section-header">
-            <span className="section-kicker">Detection Workflow</span>
-            <h2 className="section-title">How JobShield Evaluates a Posting</h2>
+            <span className="section-kicker">Multi-Channel Detection</span>
+            <h2 className="section-title">How JobShield Checks Emails, Texts &amp; Links</h2>
             <p className="section-description">
-              Every submission passes through the exact preprocessing and machine learning pipeline
-              fitted during training—no hardcoded verdicts or random authenticity scores.
+              Choose the exact format you received—no need to manually dissect a message into
+              dozens of form fields.
             </p>
           </div>
 
           <div className="steps-grid-3">
             <div className="card step-card">
               <div className="step-number">01</div>
-              <div className="step-icon"><FileSearch size={22} /></div>
-              <h3>Submit Posting &amp; Metadata</h3>
+              <div className="step-icon">
+                <MessageSquare size={22} />
+              </div>
+              <h3>Select Text, Email, or Link</h3>
               <p>
-                Enter the job title, company name, location, employment type, full job description,
-                and optional salary, recruiter email, or URLs. Inputs are sanitized and validated safely.
+                Paste a cold WhatsApp/SMS outreach text, a copied recruiter email, or a job link directly.
+                Sender emails, domains, and embedded links are extracted automatically.
               </p>
             </div>
 
             <div className="card step-card">
               <div className="step-number">02</div>
               <div className="step-icon"><Sliders size={22} /></div>
-              <h3>TF-IDF &amp; Calibrated SVM Scoring</h3>
+              <h3>ML + Channel &amp; Domain Forensics</h3>
               <p>
-                Text is vectorized across title, description, and location n-grams alongside structural
-                features, then scored by a Platt-calibrated Linear SVM trained on EMSCAD.
+                Text is scored by our EMSCAD-trained TF-IDF + Calibrated Linear SVM alongside
+                checks for fake-check lures, daily crypto/task payouts, lookalike domains, and shortlinks.
               </p>
             </div>
 
             <div className="card step-card">
               <div className="step-number">03</div>
               <div className="step-icon"><Eye size={22} /></div>
-              <h3>Inspect Signals &amp; Unverified Items</h3>
+              <h3>Immediate Verdict &amp; Proof Signals</h3>
               <p>
-                Review your 0–100 risk score, separate model confidence margin, feature-level
-                contributions, and an explicit list of details that still require independent verification.
+                See immediately whether the submission looks high-risk or legitimate, which phrases
+                or domain traits triggered the alert, and what still needs independent verification.
               </p>
             </div>
           </div>
@@ -247,50 +217,50 @@ export default function LandingPage() {
         <div className="container">
           <div className="section-header">
             <span className="section-kicker">Platform Capabilities</span>
-            <h2 className="section-title">Designed for Honesty and Reliability</h2>
+            <h2 className="section-title">Built for Real-World Job Scams</h2>
           </div>
 
           <div className="features-grid-3">
             <div className="card feature-card">
-              <h4>Feature-Level Explainability</h4>
+              <h4><MessageSquare size={16} className="inline-ic accent-cyan" /> SMS &amp; WhatsApp Lure Detection</h4>
               <p>
-                See the exact phrases and structural signals that pushed the linear classifier toward
-                higher risk or supported legitimacy.
+                Spots unsolicited cold recruiter texts, encrypted messaging redirects, and daily
+                task/commission cryptocurrency lures.
               </p>
             </div>
             <div className="card feature-card">
-              <h4>Confidence vs. Risk Separation</h4>
+              <h4><Mail size={16} className="inline-ic accent-cyan" /> Recruiter Email Inspection</h4>
               <p>
-                Clearly distinguishes calibrated fraud probability (0–100 risk) from decision-boundary
-                confidence so low-risk postings are easy to interpret.
+                Detects free webmail impersonation, upfront equipment-check schemes, and EMSCAD
+                fraudulent vocabulary weights in one paste.
               </p>
             </div>
             <div className="card feature-card">
-              <h4>Strict Verification Boundaries</h4>
+              <h4><Link2 size={16} className="inline-ic accent-cyan" /> Safe Job Link Forensics</h4>
+              <p>
+                Flags lookalike brand domains, high-abuse TLDs (<code>.xyz</code>, <code>.top</code>),
+                and URL shorteners while safely reading public static job text.
+              </p>
+            </div>
+            <div className="card feature-card">
+              <h4>Feature-Level ML Weights</h4>
+              <p>
+                Open any report to view exact linear SVM feature contributions and calibrated
+                decision-boundary confidence.
+              </p>
+            </div>
+            <div className="card feature-card">
+              <h4>Strict Verification Honesty</h4>
               <p>
                 Never claims an employer is verified when no external registry check occurred, and
-                never penalizes a startup simply for being unfamiliar.
+                never flags a startup simply for being unknown.
               </p>
             </div>
             <div className="card feature-card">
-              <h4>Zero-Execution URL Safety</h4>
+              <h4>Live Dashboard &amp; History</h4>
               <p>
-                Submitted company websites and application links are checked for formatting and scheme
-                safety without ever opening or executing untrusted URLs.
-              </p>
-            </div>
-            <div className="card feature-card">
-              <h4>Live Analytics Dashboard</h4>
-              <p>
-                Track every posting you analyze with real SQLite/MySQL persistence and visual risk
-                distribution breakdowns.
-              </p>
-            </div>
-            <div className="card feature-card">
-              <h4>Manageable Audit History</h4>
-              <p>
-                Revisit full reports for past job applications, filter by risk category, or delete
-                individual entries whenever you choose.
+                Every checked email, text, or link is logged locally in SQLite/MySQL so you can
+                compare risks or delete records anytime.
               </p>
             </div>
           </div>
@@ -319,28 +289,28 @@ export default function LandingPage() {
                 <strong>1. Never Pay to Get Hired</strong>
                 <p>
                   Legitimate employers do not charge applicants for equipment, software licenses,
-                  background checks, training materials, or visa processing.
+                  background checks, training, or task-account &ldquo;recharges.&rdquo;
                 </p>
               </div>
               <div className="safety-tip-item">
                 <strong>2. Reject Equipment Check Schemes</strong>
                 <p>
-                  A classic scam involves mailing or emailing a counterfeit check to buy a laptop
-                  from a specific vendor and wiring back the difference before the check bounces.
+                  Never deposit a check sent by a prospective employer to purchase a laptop from a
+                  designated vendor—the check will bounce days after your money is wired out.
                 </p>
               </div>
               <div className="safety-tip-item">
-                <strong>3. Cross-Check the Official Domain</strong>
+                <strong>3. Distrust Cold Texts Moving You to WhatsApp/Telegram</strong>
                 <p>
-                  Navigate independently to the company&apos;s official website to confirm the job
-                  listing and verify that recruiter emails match the real corporate domain.
+                  Real recruiters at Indeed, LinkedIn, or Fortune 500 companies do not cold-text
+                  random phone numbers offering $300–$800/day for 1 hour of phone tasks.
                 </p>
               </div>
               <div className="safety-tip-item">
-                <strong>4. Guard Sensitive Documents</strong>
+                <strong>4. Verify Directly on the Official Domain</strong>
                 <p>
-                  Never send passport scans, national ID/SSN numbers, or banking details during an
-                  initial application or text-only chat interview.
+                  Type the company&apos;s official website into your browser yourself and confirm
+                  the job exists on their real careers portal before sharing ID or bank details.
                 </p>
               </div>
             </div>

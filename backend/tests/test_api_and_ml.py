@@ -168,3 +168,74 @@ def test_security_validation_and_rate_limiting():
         }
         res_huge = client.post("/api/analyze", json=huge_payload)
         assert res_huge.status_code == 413
+
+
+def test_instant_email_message_and_link_modes():
+    with TestClient(app) as client:
+        # 1. Scam SMS / WhatsApp text message (single raw_text paste!)
+        scam_msg = client.post(
+            "/api/analyze",
+            json={
+                "source_type": "message",
+                "raw_text": (
+                    "Hi! I'm a recruiter from Indeed. Earn $300-$800 per day doing product rating "
+                    "paid daily in USDT. Must be 23 years old. Contact us on WhatsApp https://wa.me/15550192831"
+                ),
+            },
+        )
+        assert scam_msg.status_code == 201, scam_msg.text
+        sm_data = scam_msg.json()
+        assert sm_data["source_type"] == "message"
+        assert sm_data["is_fraudulent"] is True
+        assert sm_data["risk_score"] >= 65
+        assert "Fake" in sm_data["instant_verdict"] or "Scam" in sm_data["instant_verdict"]
+
+        # 2. Genuine follow-up recruiter text message
+        gen_msg = client.post(
+            "/api/analyze",
+            json={
+                "source_type": "message",
+                "raw_text": (
+                    "Hi Jordan, this is Sam from Meridian Health Systems talent acquisition following up "
+                    "on your Clinical Data Analyst application. Are you free Thursday at 2pm EST for a phone screen?"
+                ),
+            },
+        )
+        assert gen_msg.status_code == 201, gen_msg.text
+        gm_data = gen_msg.json()
+        assert gm_data["is_fraudulent"] is False
+        assert gm_data["risk_score"] < 35
+
+        # 3. Scam recruitment email (single paste + free webmail sender)
+        scam_email = client.post(
+            "/api/analyze",
+            json={
+                "source_type": "email",
+                "recruiter_email": "onboarding.hr.desk@gmail.com",
+                "raw_text": (
+                    "Subject: Immediate Job Offer - Remote Data Entry ($75/hr)\n"
+                    "Congratulations! No interview is required. Our accounting team will send you a certified "
+                    "company check to purchase your MacBook Pro from our approved vendor before starting."
+                ),
+            },
+        )
+        assert scam_email.status_code == 201, scam_email.text
+        se_data = scam_email.json()
+        assert se_data["source_type"] == "email"
+        assert se_data["is_fraudulent"] is True
+        assert se_data["risk_score"] >= 60
+
+        # 4. Spoofed brand phishing link (.xyz + http + brand impersonation)
+        scam_link = client.post(
+            "/api/analyze",
+            json={
+                "source_type": "link",
+                "target_url": "http://amazon-remote-hiring-bonus.xyz/apply-now",
+            },
+        )
+        assert scam_link.status_code == 201, scam_link.text
+        sl_data = scam_link.json()
+        assert sl_data["source_type"] == "link"
+        assert sl_data["is_fraudulent"] is True
+        assert sl_data["risk_score"] >= 60
+        assert any("amazon" in ind["title"].lower() or ".xyz" in ind["title"].lower() for ind in sl_data["suspicious_indicators"])
