@@ -6,11 +6,11 @@ export default function DetectJobPage() {
       <div className="container narrow-container">
         <div className="page-header">
           <div>
-            <span className="section-kicker">Direct Multi-Channel Scam Scanner</span>
-            <h1 className="page-title">Check a Text, Email, or Job Link</h1>
+            <span className="section-kicker">JobShield Instant Scam Checker</span>
+            <h1 className="page-title">Your Next Job Should Be an Opportunity, Not a Scam.</h1>
             <p className="page-subtitle">
-              Choose what you received—a copied SMS/WhatsApp message, a recruiter email, a job URL,
-              or a full posting—and get an immediate risk verdict right on this page.
+              Select Text / Chat, Email, Link / URL, or Detailed Post, paste what you received, and
+              get an instant ML and domain risk verdict.
             </p>
           </div>
         </div>

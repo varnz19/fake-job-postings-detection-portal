@@ -1753,44 +1753,29 @@ code,
 .site-footer {
   background-color: #07161C;
   border-top: 1px solid var(--border-subtle);
-  padding: 48px 0 24px;
+  padding: 24px 0 20px;
 }
 
-.footer-grid {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 32px;
-  padding-bottom: 32px;
+.footer-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.footer-desc {
-  margin: 12px 0 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  max-width: 400px;
-}
-
-.footer-heading {
-  margin: 0 0 12px;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
-}
-
-.footer-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.footer-inline-links {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 20px;
   font-size: 0.88rem;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
-.footer-list a:hover {
+.footer-inline-links a:hover {
   color: var(--accent-cyan);
 }
 

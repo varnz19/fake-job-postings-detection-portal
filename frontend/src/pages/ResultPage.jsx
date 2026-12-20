@@ -100,7 +100,7 @@ export default function ResultPage() {
             <span>{error || 'Analysis report could not be found.'}</span>
           </div>
           <div className="top-gap">
-            <Link to="/detect" className="btn btn-primary">
+            <Link to="/" className="btn btn-primary">
               Analyze a Job Posting
             </Link>
           </div>
@@ -151,7 +151,7 @@ export default function ResultPage() {
               <Trash2 size={15} />
               <span>{deleting ? 'Deleting...' : 'Delete Entry'}</span>
             </button>
-            <Link to="/detect" className="btn btn-primary btn-sm">
+            <Link to="/" className="btn btn-primary btn-sm">
               <PlusCircle size={15} />
               <span>Analyze Another Job</span>
             </Link>

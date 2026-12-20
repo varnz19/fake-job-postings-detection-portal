@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, ShieldCheck, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import logoMark from '../assets/jobshield-mark.svg';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/detect', label: 'Check a Job' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/history', label: 'History' },
-  { to: '/about', label: 'About & Safety' },
+  { to: '/', label: 'Check a Job', end: true },
+  { to: '/history', label: 'Dashboard & History' },
 ];
 
 export default function Navbar() {
@@ -40,22 +37,15 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="navbar-actions">
-          <Link to="/detect" className="btn btn-primary btn-sm nav-cta">
-            <ShieldCheck size={16} />
-            <span>Analyze Posting</span>
-          </Link>
-
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileOpen}
+        >
+          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
       </div>
 
       {mobileOpen && (
@@ -72,10 +62,6 @@ export default function Navbar() {
                 {item.label}
               </NavLink>
             ))}
-            <Link to="/detect" onClick={closeMenu} className="btn btn-primary btn-block">
-              <ShieldCheck size={16} />
-              <span>Check a Job Posting</span>
-            </Link>
           </div>
         </nav>
       )}

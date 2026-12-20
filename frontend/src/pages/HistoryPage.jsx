@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   AlertCircle,
+  CheckCircle2,
+  Cpu,
   Eye,
   FilePlus2,
   Loader2,
+  RefreshCw,
   Search,
+  ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import RiskDistributionChart from '../components/RiskDistributionChart';
 import { PredictionBadge, RiskCategoryBadge, SourceTypeBadge } from '../components/StatusBadge';
-import { deleteAnalysisById, fetchHistory } from '../services/api';
+import { deleteAnalysisById, fetchDashboardStats, fetchHistory } from '../services/api';
 
 const RISK_FILTERS = ['All', 'Low', 'Moderate', 'High'];
 
 export default function HistoryPage() {
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [riskFilter, setRiskFilter] = useState('All');
@@ -22,6 +30,14 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState(null);
+
+  const loadStats = useCallback(() => {
+    setStatsLoading(true);
+    fetchDashboardStats()
+      .then((data) => setStats(data))
+      .catch((err) => setError((prev) => prev || err.message || 'Unable to load dashboard statistics.'))
+      .finally(() => setStatsLoading(false));
+  }, []);
 
   const loadHistory = useCallback(() => {
     setLoading(true);
@@ -36,8 +52,18 @@ export default function HistoryPage() {
   }, [riskFilter, appliedSearch]);
 
   useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+
+  useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+
+  const handleRefresh = () => {
+    setError('');
+    loadStats();
+    loadHistory();
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -54,6 +80,7 @@ export default function HistoryPage() {
       await deleteAnalysisById(id);
       setItems((prev) => prev.filter((item) => item.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
+      loadStats();
     } catch (err) {
       setError(err.message || 'Unable to delete entry.');
     } finally {
@@ -61,22 +88,161 @@ export default function HistoryPage() {
     }
   };
 
+  const benchmark = stats?.dataset_benchmark;
+
   return (
     <div className="page-container">
       <div className="container">
         <div className="page-header">
           <div>
-            <span className="section-kicker">Audit Log</span>
-            <h1 className="page-title">Job Analysis History</h1>
+            <span className="section-kicker">Analytics &amp; Audit Log</span>
+            <h1 className="page-title">Dashboard &amp; History</h1>
             <p className="page-subtitle">
-              Browse, filter, inspect, or delete previously analyzed job postings ({total} total).
+              Real-time overview of analyzed jobs plus your full searchable history ({total} matching).
             </p>
           </div>
-          <Link to="/detect" className="btn btn-primary btn-sm">
-            <FilePlus2 size={15} />
-            <span>Analyze New Job</span>
-          </Link>
+          <div className="header-btn-group">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleRefresh}>
+              <RefreshCw size={15} />
+              <span>Refresh</span>
+            </button>
+            <Link to="/" className="btn btn-primary btn-sm">
+              <FilePlus2 size={15} />
+              <span>Check a Job</span>
+            </Link>
+          </div>
         </div>
+
+        {error && (
+          <div className="alert alert-error">
+            <AlertCircle size={18} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Summary Metric Cards */}
+        {stats && (
+          <>
+            <div className="stats-grid-4">
+              <div className="card kpi-card">
+                <div className="kpi-top">
+                  <span className="kpi-label">Total Analyzed</span>
+                  <Activity size={18} className="accent-cyan" />
+                </div>
+                <div className="kpi-value">{stats.total_analyzed}</div>
+                <span className="kpi-foot">Persisted in database</span>
+              </div>
+
+              <div className="card kpi-card">
+                <div className="kpi-top">
+                  <span className="kpi-label">Potentially Fraudulent</span>
+                  <ShieldAlert size={18} className="accent-coral" />
+                </div>
+                <div className="kpi-value accent-coral">{stats.potentially_fraudulent}</div>
+                <span className="kpi-foot">
+                  {stats.total_analyzed > 0
+                    ? `${Math.round((stats.potentially_fraudulent / stats.total_analyzed) * 100)}% of analyzed postings`
+                    : 'No analyses stored yet'}
+                </span>
+              </div>
+
+              <div className="card kpi-card">
+                <div className="kpi-top">
+                  <span className="kpi-label">Potentially Genuine</span>
+                  <CheckCircle2 size={18} className="accent-teal" />
+                </div>
+                <div className="kpi-value accent-teal">{stats.potentially_genuine}</div>
+                <span className="kpi-foot">
+                  {stats.total_analyzed > 0
+                    ? `${Math.round((stats.potentially_genuine / stats.total_analyzed) * 100)}% of analyzed postings`
+                    : 'No analyses stored yet'}
+                </span>
+              </div>
+
+              <div className="card kpi-card">
+                <div className="kpi-top">
+                  <span className="kpi-label">Average Risk Score</span>
+                  <Cpu size={18} className="accent-cyan" />
+                </div>
+                <div className="kpi-value">
+                  {stats.total_analyzed > 0 ? `${stats.average_risk_score}` : '—'}
+                  {stats.total_analyzed > 0 && <span className="kpi-unit"> / 100</span>}
+                </div>
+                <span className="kpi-foot">Mean calibrated fraud score</span>
+              </div>
+            </div>
+
+            {/* Risk Distribution & Model Benchmark Row */}
+            <div className="dashboard-mid-grid">
+              <section className="card">
+                <div className="card-section-head">
+                  <h2>Risk Distribution</h2>
+                  <span className="muted-tag">Actual Stored Analyses</span>
+                </div>
+                {stats.total_analyzed === 0 ? (
+                  <div className="empty-chart-box">
+                    <p>No job postings have been analyzed yet.</p>
+                    <Link to="/" className="btn btn-primary btn-sm">
+                      Check Your First Job
+                    </Link>
+                  </div>
+                ) : (
+                  <RiskDistributionChart
+                    distribution={stats.risk_distribution}
+                    total={stats.total_analyzed}
+                  />
+                )}
+              </section>
+
+              {benchmark && (
+                <section className="card">
+                  <div className="card-section-head">
+                    <h2>ML Engine Reference Benchmark</h2>
+                    <span className="model-chip">Held-Out Test Set</span>
+                  </div>
+                  <p className="card-helper-text">
+                    Offline evaluation metrics of the active{' '}
+                    <strong>{benchmark.model_architecture}</strong> on the deduplicated{' '}
+                    {benchmark.dataset_name}.
+                  </p>
+                  <div className="benchmark-mini-grid">
+                    <div className="bm-item">
+                      <span>ROC-AUC</span>
+                      <strong>{benchmark.test_roc_auc.toFixed(4)}</strong>
+                    </div>
+                    <div className="bm-item">
+                      <span>PR-AUC</span>
+                      <strong>{benchmark.test_pr_auc.toFixed(4)}</strong>
+                    </div>
+                    <div className="bm-item">
+                      <span>Fraud Precision</span>
+                      <strong>{(benchmark.fraud_precision * 100).toFixed(1)}%</strong>
+                    </div>
+                    <div className="bm-item">
+                      <span>Fraud Recall</span>
+                      <strong>{(benchmark.fraud_recall * 100).toFixed(1)}%</strong>
+                    </div>
+                    <div className="bm-item">
+                      <span>Fraud F1-Score</span>
+                      <strong>{(benchmark.fraud_f1 * 100).toFixed(1)}%</strong>
+                    </div>
+                    <div className="bm-item">
+                      <span>False-Positive Rate</span>
+                      <strong>{(benchmark.false_positive_rate * 100).toFixed(2)}%</strong>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </div>
+          </>
+        )}
+
+        {!stats && statsLoading && (
+          <div className="card loading-state-inline top-gap">
+            <Loader2 size={22} className="spin accent-cyan" />
+            <span>Loading dashboard analytics...</span>
+          </div>
+        )}
 
         {/* Filter & Search Toolbar */}
         <div className="card history-toolbar">
@@ -122,13 +288,7 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {error && (
-          <div className="alert alert-error">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
-        )}
-
+        {/* History Table */}
         <div className="card">
           {loading ? (
             <div className="loading-state-inline">
@@ -142,8 +302,8 @@ export default function HistoryPage() {
                   ? 'No stored analyses match your current filter criteria.'
                   : 'No job analyses have been saved yet.'}
               </p>
-              <Link to="/detect" className="btn btn-primary">
-                Analyze a Job Posting
+              <Link to="/" className="btn btn-primary">
+                Check a Job
               </Link>
             </div>
           ) : (
