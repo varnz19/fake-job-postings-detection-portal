@@ -88,8 +88,6 @@ export default function HistoryPage() {
     }
   };
 
-  const benchmark = stats?.dataset_benchmark;
-
   return (
     <div className="page-container">
       <div className="container">
@@ -172,7 +170,7 @@ export default function HistoryPage() {
               </div>
             </div>
 
-            {/* Risk Distribution & Model Benchmark Row */}
+            {/* Risk Distribution */}
             <div className="dashboard-mid-grid">
               <section className="card">
                 <div className="card-section-head">
@@ -193,46 +191,6 @@ export default function HistoryPage() {
                   />
                 )}
               </section>
-
-              {benchmark && (
-                <section className="card">
-                  <div className="card-section-head">
-                    <h2>ML Engine Reference Benchmark</h2>
-                    <span className="model-chip">Held-Out Test Set</span>
-                  </div>
-                  <p className="card-helper-text">
-                    Offline evaluation metrics of the active{' '}
-                    <strong>{benchmark.model_architecture}</strong> on the deduplicated{' '}
-                    {benchmark.dataset_name}.
-                  </p>
-                  <div className="benchmark-mini-grid">
-                    <div className="bm-item">
-                      <span>ROC-AUC</span>
-                      <strong>{benchmark.test_roc_auc.toFixed(4)}</strong>
-                    </div>
-                    <div className="bm-item">
-                      <span>PR-AUC</span>
-                      <strong>{benchmark.test_pr_auc.toFixed(4)}</strong>
-                    </div>
-                    <div className="bm-item">
-                      <span>Fraud Precision</span>
-                      <strong>{(benchmark.fraud_precision * 100).toFixed(1)}%</strong>
-                    </div>
-                    <div className="bm-item">
-                      <span>Fraud Recall</span>
-                      <strong>{(benchmark.fraud_recall * 100).toFixed(1)}%</strong>
-                    </div>
-                    <div className="bm-item">
-                      <span>Fraud F1-Score</span>
-                      <strong>{(benchmark.fraud_f1 * 100).toFixed(1)}%</strong>
-                    </div>
-                    <div className="bm-item">
-                      <span>False-Positive Rate</span>
-                      <strong>{(benchmark.false_positive_rate * 100).toFixed(2)}%</strong>
-                    </div>
-                  </div>
-                </section>
-              )}
             </div>
           </>
         )}
