@@ -1,8 +1,8 @@
 # JobShield – AI-Powered Fake Job Posting Detection Platform
 
-JobShield is a full-stack web application that helps job seekers evaluate employment postings for potential fraud risks using a machine learning pipeline trained on the **Employment Scam Aegean Dataset (EMSCAD)**.
+JobShield is a streamlined 2-page web application that helps job seekers instantly evaluate **Text / Chat messages**, **Recruitment Emails**, **Job Links / URLs**, and **Detailed Job Postings** for potential fraud risks.
 
-Rather than relying on static keyword rules or fabricated authenticity claims, JobShield scores job postings with a **Multi-Field TF-IDF + Platt-Calibrated Linear SVM** pipeline, provides per-feature linear explanations, and strictly separates statistical ML findings from unverified employer details.
+Predictions combine a **Multi-Field TF-IDF + Platt-Calibrated Linear SVM** trained on the **Employment Scam Aegean Dataset (EMSCAD)** with channel-specific scam signals and URL/domain forensics (shorteners, high-abuse TLDs, brand impersonation, and SSRF-safe static page previews).
 
 ---
 
@@ -10,109 +10,86 @@ Rather than relying on static keyword rules or fabricated authenticity claims, J
 
 ```text
 fake-job-postings-detection-portal/
+├── Dockerfile                    # Multi-stage production build (Node + Python 3.11)
+├── docker-compose.yml            # Single-command Docker Compose setup w/ volume
+├── render.yaml                   # 1-click Render Blueprint deployment
+├── .dockerignore
+├── start.sh                      # Local dev launcher (starts backend + frontend)
 ├── backend/
-│   ├── main.py                 # FastAPI entrypoint, CORS, payload size & security headers
-│   ├── config.py               # Environment-driven configuration (SQLite / MySQL / limits)
-│   ├── init_db.py              # Database table initialization CLI script
-│   ├── requirements.txt        # Python dependencies
-│   ├── .env.example            # Backend environment variable template
+│   ├── main.py                   # FastAPI entrypoint, CORS, security headers, optional SPA serving
+│   ├── config.py                 # Env config (DB normalization, proxy trust, API docs, limits)
+│   ├── init_db.py                # Database table initialization CLI script
+│   ├── requirements.txt          # Pinned ML & API Python dependencies
+│   ├── .env.example              # Backend environment variable template
 │   ├── database/
-│   │   └── connection.py       # SQLAlchemy engine & session (SQLite WAL + MySQL pooling)
+│   │   └── connection.py         # SQLAlchemy engine & session (SQLite WAL + MySQL pooling)
 │   ├── models/
-│   │   └── analysis.py         # JobAnalysis ORM table definition
+│   │   └── analysis.py           # JobAnalysis ORM table definition
 │   ├── schemas/
-│   │   └── job.py              # Pydantic request sanitization, safe URL validation & schemas
+│   │   └── job.py                # Pydantic request sanitization, safe URL validation & schemas
 │   ├── routes/
-│   │   ├── api.py              # REST endpoints (/api/analyze, /history, /stats, /health)
-│   │   └── rate_limiter.py     # Thread-safe sliding-window IP rate limiter
+│   │   ├── api.py                # REST endpoints (/api/analyze, /history, /stats, /health)
+│   │   └── rate_limiter.py       # Sliding-window IP rate limiter (proxy-aware + stale pruning)
 │   ├── ml/
-│   │   ├── preprocessing.py    # Token normalization & TextStructureExtractor transformer
-│   │   ├── prepare_dataset.py  # EMSCAD loader, cleaner & pre-split deduplicator
-│   │   ├── train_model.py      # Stratified CV comparison, training & joblib persistence
-│   │   ├── predictor.py        # Inference engine & feature contribution explainability
-│   │   └── artifacts/          # Saved jobshield_model.joblib & evaluation_metrics.json
+│   │   ├── preprocessing.py      # Token normalization & TextStructureExtractor transformer
+│   │   ├── channel_analyzer.py   # Email, SMS/DM & URL domain forensics + SSRF-safe preview
+│   │   ├── prepare_dataset.py    # EMSCAD loader, cleaner & pre-split deduplicator
+│   │   ├── train_model.py        # Stratified CV comparison, training & joblib persistence
+│   │   ├── predictor.py          # Inference engine & feature contribution explainability
+│   │   └── artifacts/            # Saved jobshield_model.joblib (2.4 MB) & evaluation_metrics.json
 │   └── tests/
-│       └── test_api_and_ml.py  # Pytest unit & integration test suite
+│       └── test_api_and_ml.py    # Pytest API, ML, security, proxy limiter & SPA serving tests
 ├── frontend/
-│   ├── package.json            # React 18 + Vite + Lucide React configuration
-│   ├── vite.config.js          # Dev server /api proxy & production build settings
-│   ├── .env.example            # Frontend environment variable template
+│   ├── package.json              # React 18 + Vite + Lucide React configuration
+│   ├── vite.config.js            # Dev server /api proxy & production build settings
+│   ├── vercel.json               # Vercel SPA rewrite & security headers
+│   ├── .env.example              # Frontend environment variable template
 │   ├── public/
-│   │   └── .htaccess           # Apache SPA routing fallback for Hostinger Web Hosting
+│   │   └── .htaccess             # Apache SPA routing fallback for static hosting
 │   └── src/
-│       ├── App.jsx             # Client router & layout shell
-│       ├── App.css             # Single unified cybersecurity dark-navy (#0A1E26) stylesheet
-│       ├── assets/             # Custom JobShield vector shield mark
-│       ├── components/         # Navbar, Footer, RiskGauge, RiskDistributionChart, StatusBadge
-│       ├── pages/              # Landing, DetectJob, Result, Dashboard, History, AboutSafety
+│       ├── App.jsx               # 2-page router (/ and /history, plus /results/:id report view)
+│       ├── App.css               # Single unified dark-navy (#0A1E26) stylesheet
+│       ├── assets/               # Custom JobShield vector shield mark
+│       ├── components/           # Navbar, Footer, QuickScannerWidget, RiskGauge, RiskDistributionChart, StatusBadge
+│       ├── pages/                # DetectJobPage (/), HistoryPage (/history), ResultPage (/results/:id)
 │       └── services/
-│           └── api.js          # Fetch client for FastAPI backend
+│           └── api.js            # Fetch client for FastAPI backend
 ├── deployment/
-│   ├── jobshield-backend.service # Systemd unit file for Hostinger VPS
+│   ├── deploy-vps.sh             # Idempotent Hostinger/Ubuntu VPS deploy script
+│   ├── jobshield-backend.service # Systemd unit file for FastAPI
 │   └── nginx-jobshield.conf      # HTTPS Nginx reverse-proxy & SPA configuration
-└── MODEL_EVALUATION.md         # Detailed ML methodology, confusion matrix & limitations report
+└── MODEL_EVALUATION.md           # Detailed ML methodology, confusion matrix & limitations report
 ```
 
 ---
 
-## 2. Local Development Setup
+## 2. Local Development
 
-### Prerequisites
-- **Python** 3.9+
-- **Node.js** 18+ and **npm** 9+
-
-### Step 1: Backend & Machine Learning Setup
+### Quick Start (Both Servers)
 
 ```bash
-cd backend
-
-# Create and activate virtual environment
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Optional: copy environment configuration
-cp .env.example .env
-# For local development, keep CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-
-# (Optional) Re-prepare EMSCAD dataset and retrain the ML model
-# A trained artifact is already generated in backend/ml/artifacts/jobshield_model.joblib
-python ml/prepare_dataset.py
-python ml/train_model.py
-
-# Initialize the SQLite database tables
-python init_db.py
-
-# Start the FastAPI server on port 8000
-uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+./start.sh
 ```
 
-### Step 2: Frontend Setup
+- **Frontend:** http://127.0.0.1:5173
+- **Backend API:** http://127.0.0.1:8000 (Health: `/api/health`, Docs: `/docs`)
 
-Open a second terminal:
+### Manual Setup
 
 ```bash
+# Backend
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python init_db.py
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+
+# Frontend (second terminal)
 cd frontend
-
-# Install npm packages
 npm install
-
-# Start Vite development server (proxies /api -> http://127.0.0.1:8000)
 npm run dev
 ```
-
-Open `http://localhost:5173` in your browser.
-
-### Step 3: Production Frontend Build
-
-```bash
-cd frontend
-npm run build
-```
-
-This outputs optimized static assets into `frontend/dist/`.
 
 ---
 
@@ -120,8 +97,8 @@ This outputs optimized static assets into `frontend/dist/`.
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/analyze` | Validate and score a job posting with the trained ML pipeline, persist to DB, and return full risk report. |
-| `GET` | `/api/history` | List stored analyses (`?limit=50&offset=0&risk_category=High&search=engineer`). |
+| `POST` | `/api/analyze` | Analyze a `message`, `email`, `link`, or `job_posting`, persist to DB, and return instant verdict + explanation. |
+| `GET` | `/api/history` | List stored analyses (`?limit=50&offset=0&risk_category=High&source_type=message&search=query`). |
 | `GET` | `/api/history/{id}` | Retrieve full prediction report and feature attributions for a specific analysis. |
 | `DELETE` | `/api/history/{id}` | Permanently delete a stored analysis record. |
 | `GET` | `/api/stats` | Return actual aggregated counts, risk distribution, recent analyses, and EMSCAD benchmark metadata. |
@@ -129,110 +106,97 @@ This outputs optimized static assets into `frontend/dist/`.
 
 ---
 
-## 4. Database Initialization & Migrating from SQLite to MySQL
+## 4. Deployment Options
 
-By default, JobShield uses a zero-configuration SQLite database (`backend/database/jobshield.db`) in WAL mode.
+The trained model (`backend/ml/artifacts/jobshield_model.joblib`, ~2.4 MB) is committed to the repository so **no retraining is required during deployment**. Raw training data (`backend/ml/data/*.csv`) is excluded via `.gitignore` and `.dockerignore`.
 
-To migrate to **MySQL** (e.g., Hostinger MySQL or managed cloud MySQL):
+### Option A: Docker / Docker Compose (Recommended — Single Container)
 
-1. Create a UTF-8 MySQL database and user:
-   ```sql
-   CREATE DATABASE jobshield_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'jobshield_user'@'localhost' IDENTIFIED BY 'STRONG_PASSWORD_HERE';
-   GRANT ALL PRIVILEGES ON jobshield_db.* TO 'jobshield_user'@'localhost';
-   FLUSH PRIVILEGES;
-   ```
-2. Update `DATABASE_URL` in `backend/.env` (`pymysql` driver is already included in `requirements.txt`):
-   ```env
-   DATABASE_URL=mysql+pymysql://jobshield_user:STRONG_PASSWORD_HERE@127.0.0.1:3306/jobshield_db
-   ```
-3. Initialize the schema on MySQL:
-   ```bash
-   cd backend
-   ./.venv/bin/python init_db.py
-   ```
-
----
-
-## 5. Testing Instructions
-
-Run the automated backend & ML test suite (verifies health check, genuine startup posting classification, fraudulent scam posting classification, verification honesty boundaries, CRUD persistence, dangerous URL scheme blocking, oversized payload protection, and validation errors):
+Runs both the compiled React frontend and the FastAPI + ML backend in one hardened non-root container with a persistent SQLite volume:
 
 ```bash
-backend/.venv/bin/pytest backend/tests/test_api_and_ml.py -v
+docker compose up --build -d
 ```
 
-Verify the frontend production bundle compiles cleanly:
+Open http://localhost:8000. Check health with:
 
 ```bash
-cd frontend && npm run build
+curl -sS http://localhost:8000/api/health
 ```
 
-See [`MODEL_EVALUATION.md`](./MODEL_EVALUATION.md) for the complete ML evaluation metrics (`0.9916` ROC-AUC, `0.9339` PR-AUC, `90.62%` fraud precision, `85.29%` fraud recall, `0.45%` false-positive rate on 3,488 held-out deduplicated postings).
+Set `CORS_ALLOWED_ORIGINS=https://yourdomain.com` and optionally `DATABASE_URL=mysql+pymysql://...` when deploying behind a public HTTPS reverse proxy.
 
----
+### Option B: Render (1-Click Blueprint)
 
-## 6. Deploying on Hostinger
+1. Push this repository to GitHub/GitLab.
+2. In Render, choose **New → Blueprint** and select the repo (`render.yaml` is pre-configured).
+3. Set `CORS_ALLOWED_ORIGINS` to your Render HTTPS URL (e.g., `https://jobshield.onrender.com`).
+4. Render builds the `Dockerfile`, runs health checks on `/api/health`, and serves both UI and API over HTTPS.
 
-> **Important Hostinger Plan Compatibility Note:**  
-> Standard Hostinger **Shared Web Hosting** and **Node.js Web Hosting** plans are designed for static/PHP or Node.js workloads and generally **do not support persistent ASGI Python daemons (FastAPI/Uvicorn + scikit-learn)**. Verify your exact Hostinger plan before deployment:
-> - **Recommended (All-in-One):** Deploy both the React production build and the FastAPI Python service on a **Hostinger KVM VPS** (Ubuntu 22.04/24.04) behind Nginx with Let's Encrypt HTTPS.
-> - **Alternative (Split Hosting):** Host the static `frontend/dist/` bundle (including `frontend/public/.htaccess`) on Hostinger Shared/Web Hosting (`https://yourdomain.com`), and host the independent `backend/` FastAPI service on a Hostinger VPS (`https://api.yourdomain.com`), setting `VITE_API_BASE_URL=https://api.yourdomain.com` at build time and `CORS_ALLOWED_ORIGINS=https://yourdomain.com` on the backend.
+> Note: Render free-tier containers have an ephemeral filesystem, so SQLite history resets on redeploys/restarts unless you attach a persistent disk or point `DATABASE_URL` to a managed database.
 
-### Hostinger VPS Deployment Steps (Ubuntu + Nginx + Systemd + HTTPS)
+### Option C: Hostinger KVM VPS (Ubuntu + systemd + Nginx + HTTPS)
 
-1. **Provision Server Packages:**
+1. Copy or clone this repository into `/var/www/jobshield`.
+2. Run the automated idempotent deploy script:
    ```bash
-   sudo apt update && sudo apt install -y python3 python3-venv python3-pip nodejs npm nginx certbot python3-certbot-nginx git
+   sudo bash /var/www/jobshield/deployment/deploy-vps.sh yourdomain.com
    ```
-2. **Clone Project & Set Up Backend:**
+3. Review `/var/www/jobshield/backend/.env` (set `CORS_ALLOWED_ORIGINS` and optional MySQL `DATABASE_URL`).
+4. Enable Let's Encrypt HTTPS:
    ```bash
-   sudo mkdir -p /var/www/jobshield
-   sudo chown -R $USER:$USER /var/www/jobshield
-   git clone <your-repo-url> /var/www/jobshield
-
-   cd /var/www/jobshield/backend
-   python3 -m venv .venv
-   ./.venv/bin/pip install --upgrade pip
-   ./.venv/bin/pip install -r requirements.txt
-   cp .env.example .env
-   # Edit .env: set APP_ENV=production, CORS_ALLOWED_ORIGINS=https://yourdomain.com, and DATABASE_URL
-   ./.venv/bin/python ml/train_model.py   # if jobshield_model.joblib is not already copied
-   ./.venv/bin/python init_db.py
-   ```
-3. **Build Frontend for Production:**
-   ```bash
-   cd /var/www/jobshield/frontend
-   cp .env.example .env
-   # Leave VITE_API_BASE_URL empty when Nginx proxies /api on the same domain,
-   # or set VITE_API_BASE_URL=https://api.yourdomain.com if deployed on separate subdomains.
-   npm ci
-   npm run build
-   ```
-4. **Enable Systemd Service for FastAPI:**
-   ```bash
-   sudo chown -R www-data:www-data /var/www/jobshield/backend/database
-   sudo cp /var/www/jobshield/deployment/jobshield-backend.service /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now jobshield-backend
-   sudo systemctl status jobshield-backend
-   ```
-5. **Configure Nginx & Enable HTTPS (TLS):**
-   ```bash
-   sudo cp /var/www/jobshield/deployment/nginx-jobshield.conf /etc/nginx/sites-available/jobshield
-   # Replace yourdomain.com inside /etc/nginx/sites-available/jobshield with your actual domain
-   sudo ln -s /etc/nginx/sites-available/jobshield /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-
-   # Obtain and enforce Let's Encrypt HTTPS certificates
    sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com --redirect
    ```
 
+### Option D: Split Hosting (Vercel / Static Web Host + External Python API)
+
+- **Frontend (Vercel):** Set project root directory to `frontend`, build command `npm run build`, output directory `dist`, and env var `VITE_API_BASE_URL=https://api.yourdomain.com`. `frontend/vercel.json` handles SPA rewrites and security headers.
+- **Frontend (Hostinger Shared/Apache):** Run `VITE_API_BASE_URL=https://api.yourdomain.com npm run build` and upload `frontend/dist/` (includes `public/.htaccess`).
+- **Backend:** Host `backend/` via Docker, Render, or VPS and set `SERVE_FRONTEND=false` and `CORS_ALLOWED_ORIGINS=https://yourdomain.com`.
+
 ---
 
-## 7. Security & Responsible AI Practices
+## 5. Database Configuration & MySQL Migration
 
-- **No Execution of Untrusted Links:** Submitted `company_website` and `application_url` values are validated strictly for safe `http://` or `https://` syntax (`javascript:`, `data:`, `file:` schemes are rejected) and are never fetched or opened by the server.
-- **Payload & Rate Protections:** Requests exceeding `128 KB` return `413 Payload Too Large`; sliding-window per-IP rate limiting guards `/api/analyze` (`429 Too Many Requests`).
-- **Restricted CORS & Security Headers:** `CORSMiddleware` restricts origins via `CORS_ALLOWED_ORIGINS`, accompanied by `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy`.
-- **Probabilistic Honesty:** Predictions carry explicit probabilistic disclaimers, distinguish model findings from unverified employer details, and never claim external corporate verification occurred when none did.
+Default storage uses SQLite (WAL mode) and auto-creates its parent directory if missing.
+
+To migrate to **MySQL** (`mysql://` URLs are automatically normalized to `mysql+pymysql://`):
+
+```sql
+CREATE DATABASE jobshield_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'jobshield_user'@'localhost' IDENTIFIED BY 'STRONG_PASSWORD_HERE';
+GRANT ALL PRIVILEGES ON jobshield_db.* TO 'jobshield_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Set in `backend/.env`:
+
+```env
+DATABASE_URL=mysql+pymysql://jobshield_user:STRONG_PASSWORD_HERE@127.0.0.1:3306/jobshield_db
+```
+
+Then run `python init_db.py`.
+
+---
+
+## 6. Testing & Verification
+
+```bash
+# Backend API, ML, security, proxy rate-limiter & SPA fallback tests
+backend/.venv/bin/pytest backend/tests/test_api_and_ml.py -v
+
+# Frontend production build check
+cd frontend && npm run build
+```
+
+See [`MODEL_EVALUATION.md`](./MODEL_EVALUATION.md) for full EMSCAD model evaluation metrics and known limitations.
+
+---
+
+## 7. Production Security Defaults
+
+- **Pinned ML Runtime:** `scikit-learn==1.6.1`, `numpy==2.0.2`, `scipy==1.13.1`, and `joblib==1.5.3` prevent deserialization mismatches across Python environments.
+- **API Docs Disabled in Production:** `ENABLE_API_DOCS` defaults to `false` when `APP_ENV=production`.
+- **Safe Error Handling:** Unhandled exceptions are logged server-side and return generic JSON `500` responses without leaking stack traces.
+- **Proxy-Aware Rate Limiting:** When `TRUST_PROXY_HEADERS=true` (default in production), per-IP sliding-window limits read valid `X-Forwarded-For` / `X-Real-IP` headers and periodically prune stale buckets.
+- **Payload & Header Hardening:** `128 KB` body limit (`413`), SSRF-protected static link previews, path-traversal-safe SPA serving, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.

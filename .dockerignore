@@ -1,0 +1,37 @@
+# Git & local tooling
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Python caches & virtualenvs
+backend/.venv
+.venv
+venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+backend/.pytest_cache
+
+# Local runtime databases & large raw training CSV
+backend/database/*.db
+backend/database/*.db-shm
+backend/database/*.db-wal
+backend/ml/data
+*.sqlite
+*.sqlite3
+
+# Frontend local artifacts
+frontend/node_modules
+frontend/dist
+
+# Secrets & environment files
+.env
+.env.*
+backend/.env
+frontend/.env
+!.env.example
+!backend/.env.example
+!frontend/.env.example

@@ -239,3 +239,64 @@ def test_instant_email_message_and_link_modes():
         assert sl_data["is_fraudulent"] is True
         assert sl_data["risk_score"] >= 60
         assert any("amazon" in ind["title"].lower() or ".xyz" in ind["title"].lower() for ind in sl_data["suspicious_indicators"])
+
+
+def test_proxy_aware_rate_limiter_and_security_headers(monkeypatch):
+    import config
+    from routes.rate_limiter import _client_ip
+
+    class _DummyClient:
+        host = "127.0.0.1"
+
+    class _DummyRequest:
+        def __init__(self, headers):
+            self.headers = headers
+            self.client = _DummyClient()
+
+    monkeypatch.setattr(config, "TRUST_PROXY_HEADERS", False)
+    assert _client_ip(_DummyRequest({"x-forwarded-for": "203.0.113.10, 10.0.0.1"})) == "127.0.0.1"
+
+    monkeypatch.setattr(config, "TRUST_PROXY_HEADERS", True)
+    assert _client_ip(_DummyRequest({"x-forwarded-for": "203.0.113.10, 10.0.0.1"})) == "203.0.113.10"
+    assert _client_ip(_DummyRequest({"x-real-ip": "198.51.100.7"})) == "198.51.100.7"
+    assert _client_ip(_DummyRequest({"x-forwarded-for": "not-an-ip"})) == "127.0.0.1"
+
+    # Confirm distinct forwarded IPs have independent rate-limit buckets when trusted
+    monkeypatch.setattr(config, "RATE_LIMIT_REQUESTS", 1)
+    with TestClient(app) as client:
+        r1 = client.get("/api/stats", headers={"X-Forwarded-For": "203.0.113.20"})
+        assert r1.status_code == 200
+        assert r1.headers.get("permissions-policy") == "geolocation=(), microphone=(), camera=()"
+        r2 = client.get("/api/stats", headers={"X-Forwarded-For": "203.0.113.20"})
+        assert r2.status_code == 429
+        r3 = client.get("/api/stats", headers={"X-Forwarded-For": "203.0.113.21"})
+        assert r3.status_code == 200
+
+
+def test_spa_frontend_serving_and_api_404_isolation():
+    from fastapi import FastAPI
+    from main import mount_frontend_if_available
+
+    dist_dir = BACKEND_DIR.parent / "frontend" / "dist"
+    assert (dist_dir / "index.html").is_file(), "Run `cd frontend && npm run build` before testing SPA serving."
+
+    spa_app = FastAPI()
+    mounted = mount_frontend_if_available(spa_app, dist_dir)
+    assert mounted is True
+
+    with TestClient(spa_app) as client:
+        root_res = client.get("/")
+        assert root_res.status_code == 200
+        assert "JobShield" in root_res.text
+
+        history_res = client.get("/history")
+        assert history_res.status_code == 200
+        assert "JobShield" in history_res.text
+
+        api_missing = client.get("/api/nonexistent")
+        assert api_missing.status_code == 404
+        assert api_missing.json()["error"] == "Not Found"
+
+        # Path traversal attempt must never serve files outside dist_dir
+        traversal = client.get("/..%2F..%2Fetc%2Fpasswd")
+        assert "root:" not in traversal.text

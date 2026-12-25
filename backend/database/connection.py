@@ -1,9 +1,17 @@
+from pathlib import Path
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from config import DATABASE_URL
 
 is_sqlite = DATABASE_URL.startswith("sqlite")
+
+if is_sqlite:
+    parsed_url = make_url(DATABASE_URL)
+    db_path = parsed_url.database
+    if db_path and db_path != ":memory:":
+        Path(db_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
 engine_kwargs = {
     "pool_pre_ping": True,

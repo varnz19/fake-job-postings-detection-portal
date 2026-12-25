@@ -6,11 +6,19 @@ backend/.venv/
 .venv/
 venv/
 *.egg-info/
+.pytest_cache/
+backend/.pytest_cache/
 
 # Database
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
+
+# Large raw training dataset (auto-downloaded on demand by prepare_dataset.py;
+# the compact trained artifact backend/ml/artifacts/jobshield_model.joblib stays tracked)
+backend/ml/data/*.csv
 
 # Environment
 .env
