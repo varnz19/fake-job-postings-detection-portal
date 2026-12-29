@@ -91,7 +91,7 @@ export default function HistoryPage() {
   return (
     <div className="page-container">
       <div className="container">
-        <div className="page-header">
+        <div className="page-header page-header-bordered">
           <div>
             <span className="section-kicker">Analytics &amp; Audit Log</span>
             <h1 className="page-title">Dashboard &amp; History</h1>

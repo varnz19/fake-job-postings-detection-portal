@@ -20,7 +20,7 @@ export default function Navbar() {
           <img src={logoMark} alt="JobShield emblem" className="brand-logo" />
           <div className="brand-text">
             <span className="brand-name">JobShield</span>
-            <span className="brand-tag">ML Fraud Intelligence</span>
+            <span className="brand-tag">Employment Risk Verification</span>
           </div>
         </Link>
 

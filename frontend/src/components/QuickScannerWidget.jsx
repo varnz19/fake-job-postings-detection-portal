@@ -13,7 +13,6 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import RiskGauge from './RiskGauge';
 import { RiskCategoryBadge, SeverityBadge, SourceTypeBadge } from './StatusBadge';
@@ -206,7 +205,7 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
               onClick={() => switchMode('message')}
             >
               <MessageSquare size={16} />
-              <span>Text / Chat</span>
+              <span>Text / Message</span>
             </button>
 
             <button
@@ -228,7 +227,7 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
               onClick={() => switchMode('link')}
             >
               <Link2 size={16} />
-              <span>Link / URL</span>
+              <span>Job Link</span>
             </button>
 
             {showFullFormTab && (
@@ -240,29 +239,29 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
                 onClick={() => switchMode('job_posting')}
               >
                 <FileText size={16} />
-                <span>Detailed Post</span>
+                <span>Full Posting</span>
               </button>
             )}
           </div>
 
           {mode !== 'job_posting' && (
             <div className="scanner-samples">
+              <span className="sample-prefix">Sample:</span>
               <button
                 type="button"
-                className="sample-chip sample-chip-scam"
+                className="sample-btn"
                 onClick={() => loadSample('scam')}
                 disabled={isAnalyzing}
               >
-                <Sparkles size={12} />
-                <span>Try Scam {mode === 'link' ? 'Link' : mode === 'email' ? 'Email' : 'Text'}</span>
+                Fraudulent
               </button>
               <button
                 type="button"
-                className="sample-chip"
+                className="sample-btn"
                 onClick={() => loadSample('genuine')}
                 disabled={isAnalyzing}
               >
-                <span>Try Genuine</span>
+                Legitimate
               </button>
             </div>
           )}
@@ -488,22 +487,20 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
               </button>
             ) : (
               <span className="scanner-hint">
-                Instant ML + domain check &middot; Saved to local history
+                Automated text and domain screening &middot; Stored in local history
               </span>
             )}
 
             <button type="submit" className="btn btn-primary btn-lg" disabled={isAnalyzing}>
               {isAnalyzing ? (
                 <>
-                  <Loader2 size={18} className="spin" />
-                  <span>Checking Now...</span>
+                  <Loader2 size={17} className="spin" />
+                  <span>Analyzing...</span>
                 </>
               ) : (
                 <>
-                  <ShieldCheck size={18} />
-                  <span>
-                    Check {mode === 'link' ? 'Link' : mode === 'email' ? 'Email' : mode === 'message' ? 'Message' : 'Posting'} Instantly
-                  </span>
+                  <ShieldCheck size={17} />
+                  <span>Run Risk Assessment</span>
                 </>
               )}
             </button>
@@ -556,7 +553,7 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
           {/* Key Red Flags / Findings Right Up Front */}
           {result.suspicious_indicators && result.suspicious_indicators.length > 0 && (
             <div className="instant-flags-box">
-              <h3>Why It Was Flagged ({result.suspicious_indicators.length} Signals)</h3>
+              <h3>Identified Risk Indicators ({result.suspicious_indicators.length})</h3>
               <ul className="instant-flags-list">
                 {result.suspicious_indicators.slice(0, 4).map((ind, i) => (
                   <li key={i}>
@@ -580,7 +577,7 @@ export default function QuickScannerWidget({ showFullFormTab = true, compact = f
               state={{ analysis: result }}
               className="btn btn-secondary btn-sm"
             >
-              <span>Full Breakdown &amp; ML Weights</span>
+              <span>View Full Assessment Report</span>
               <ArrowRight size={15} />
             </Link>
           </div>
