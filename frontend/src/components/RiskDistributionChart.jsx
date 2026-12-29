@@ -7,9 +7,9 @@ export default function RiskDistributionChart({ distribution, total }) {
   const pct = (count) => (safeTotal > 0 ? Math.round((count / safeTotal) * 100) : 0);
 
   const rows = [
-    { key: 'low', label: 'Low Risk (0–24)', count: low, percent: pct(low), colorClass: 'bar-low', hex: '#2E9E7B' },
-    { key: 'moderate', label: 'Moderate Risk (25–61)', count: moderate, percent: pct(moderate), colorClass: 'bar-moderate', hex: '#D4942A' },
-    { key: 'high', label: 'High Risk (62–100)', count: high, percent: pct(high), colorClass: 'bar-high', hex: '#D1495B' },
+    { key: 'low', label: 'Low Risk (0–24)', count: low, percent: pct(low), colorClass: 'bar-low', hex: '#3B9A6E' },
+    { key: 'moderate', label: 'Moderate Risk (25–61)', count: moderate, percent: pct(moderate), colorClass: 'bar-moderate', hex: '#D19434' },
+    { key: 'high', label: 'High Risk (62–100)', count: high, percent: pct(high), colorClass: 'bar-high', hex: '#CE525E' },
   ];
 
   // SVG ring calculations
@@ -23,7 +23,7 @@ export default function RiskDistributionChart({ distribution, total }) {
     <div className="dist-chart-layout">
       <div className="dist-donut-wrap">
         <svg viewBox="0 0 132 132" className="dist-donut-svg" aria-label="Risk distribution ring chart">
-          <circle cx="66" cy="66" r={radius} fill="none" stroke="#1E3242" strokeWidth="10" />
+          <circle cx="66" cy="66" r={radius} fill="none" stroke="#2A2F36" strokeWidth="10" />
           {safeTotal > 0 && (
             <>
               {lowLen > 0 && (
@@ -32,7 +32,7 @@ export default function RiskDistributionChart({ distribution, total }) {
                   cy="66"
                   r={radius}
                   fill="none"
-                  stroke="#2E9E7B"
+                  stroke="#3B9A6E"
                   strokeWidth="10"
                   strokeDasharray={`${lowLen} ${circ - lowLen}`}
                   strokeDashoffset={circ * 0.25}
@@ -44,7 +44,7 @@ export default function RiskDistributionChart({ distribution, total }) {
                   cy="66"
                   r={radius}
                   fill="none"
-                  stroke="#D4942A"
+                  stroke="#D19434"
                   strokeWidth="10"
                   strokeDasharray={`${modLen} ${circ - modLen}`}
                   strokeDashoffset={circ * 0.25 - lowLen}
@@ -56,7 +56,7 @@ export default function RiskDistributionChart({ distribution, total }) {
                   cy="66"
                   r={radius}
                   fill="none"
-                  stroke="#D1495B"
+                  stroke="#CE525E"
                   strokeWidth="10"
                   strokeDasharray={`${highLen} ${circ - highLen}`}
                   strokeDashoffset={circ * 0.25 - lowLen - modLen}

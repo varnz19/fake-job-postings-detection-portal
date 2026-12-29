@@ -4,11 +4,11 @@ export default function RiskGauge({ score = 0, category = 'Low' }) {
   const circumference = Math.PI * radius; // semicircle arc length
   const dashOffset = circumference - (clamped / 100) * circumference;
 
-  let strokeColor = '#2E9E7B';
+  let strokeColor = '#3B9A6E';
   if (category === 'High') {
-    strokeColor = '#D1495B';
+    strokeColor = '#CE525E';
   } else if (category === 'Moderate') {
-    strokeColor = '#D4942A';
+    strokeColor = '#D19434';
   }
 
   return (
@@ -17,7 +17,7 @@ export default function RiskGauge({ score = 0, category = 'Low' }) {
         <path
           d="M 16 84 A 64 64 0 0 1 144 84"
           fill="none"
-          stroke="#1E3242"
+          stroke="#2A2F36"
           strokeWidth="9"
           strokeLinecap="round"
         />

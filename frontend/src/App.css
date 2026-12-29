@@ -1,47 +1,47 @@
 /* ==========================================================================
    JobShield – Unified Stylesheet (App.css)
-   Formal Institutional Slate-Navy Design System
+   Formal Charcoal-Graphite & Warm Brass / Forest Sage Design System
    ========================================================================== */
 
 :root {
-  --bg-primary: #0B1620;
-  --bg-elevated: #101E2B;
-  --bg-card: #132331;
-  --bg-card-alt: #182B3B;
-  --bg-input: #0D1924;
-  --bg-recessed: #0E1B26;
+  --bg-primary: #111315;
+  --bg-elevated: #171A1D;
+  --bg-card: #1C2024;
+  --bg-card-alt: #24292E;
+  --bg-input: #14171A;
+  --bg-recessed: #16191D;
 
-  --border-subtle: #213444;
-  --border-strong: #2E475B;
+  --border-subtle: #2A2F36;
+  --border-strong: #39404A;
 
-  --text-primary: #EEF4F8;
-  --text-secondary: #A6B8C6;
-  --text-muted: #70889B;
+  --text-primary: #F0F2F4;
+  --text-secondary: #A8B0B9;
+  --text-muted: #76808B;
 
-  --accent-primary: #1F8A7E;
-  --accent-primary-hover: #269E90;
-  --accent-teal: #2A9D8F;
-  --accent-cyan: #56B4D3;
+  --accent-primary: #2E6F5E;
+  --accent-primary-hover: #37826E;
+  --accent-teal: #3B9A6E;
+  --accent-cyan: #C89B4B;
 
-  --risk-low: #2E9E7B;
-  --risk-low-text: #72CFAF;
-  --risk-low-bg: rgba(46, 158, 123, 0.12);
-  --risk-low-border: rgba(46, 158, 123, 0.34);
+  --risk-low: #3B9A6E;
+  --risk-low-text: #7AD0A7;
+  --risk-low-bg: rgba(59, 154, 110, 0.12);
+  --risk-low-border: rgba(59, 154, 110, 0.34);
 
-  --risk-mod: #D4942A;
-  --risk-mod-text: #E9BA68;
-  --risk-mod-bg: rgba(212, 148, 42, 0.12);
-  --risk-mod-border: rgba(212, 148, 42, 0.36);
+  --risk-mod: #D19434;
+  --risk-mod-text: #E9B96A;
+  --risk-mod-bg: rgba(209, 148, 52, 0.12);
+  --risk-mod-border: rgba(209, 148, 52, 0.36);
 
-  --risk-high: #D1495B;
-  --risk-high-text: #EC8C98;
-  --risk-high-bg: rgba(209, 73, 91, 0.12);
-  --risk-high-border: rgba(209, 73, 91, 0.38);
+  --risk-high: #CE525E;
+  --risk-high-text: #EC949D;
+  --risk-high-bg: rgba(206, 82, 94, 0.12);
+  --risk-high-border: rgba(206, 82, 94, 0.38);
 
-  --info-bg: rgba(86, 180, 211, 0.09);
-  --info-border: rgba(86, 180, 211, 0.28);
+  --info-bg: rgba(200, 155, 75, 0.10);
+  --info-border: rgba(200, 155, 75, 0.28);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(3, 9, 15, 0.22);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.22);
   --radius-sm: 4px;
   --radius-md: 6px;
   --transition-fast: 140ms ease;
@@ -263,7 +263,7 @@ code,
 .nav-mobile-link.active {
   color: var(--text-primary);
   border-left-color: var(--accent-cyan);
-  background-color: rgba(86, 180, 211, 0.07);
+  background-color: rgba(200, 155, 75, 0.08);
 }
 
 /* ==========================================================================
@@ -311,7 +311,7 @@ code,
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--accent-cyan);
-  background-color: #1D3346;
+  background-color: #2B3137;
 }
 
 .btn-ghost {
@@ -541,7 +541,7 @@ code,
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: #556D80;
+  color: #5C6570;
 }
 
 .form-group input:focus,
@@ -549,7 +549,7 @@ code,
 .form-group textarea:focus {
   outline: none;
   border-color: var(--accent-cyan);
-  box-shadow: 0 0 0 2px rgba(86, 180, 211, 0.16);
+  box-shadow: 0 0 0 2px rgba(200, 155, 75, 0.16);
 }
 
 .url-hero-input {
@@ -1603,7 +1603,7 @@ code,
 
 .data-table td {
   padding: 12px;
-  border-bottom: 1px solid rgba(33, 52, 68, 0.7);
+  border-bottom: 1px solid rgba(42, 47, 54, 0.75);
   vertical-align: middle;
 }
 
@@ -1680,7 +1680,7 @@ code,
    Footer
    ========================================================================== */
 .site-footer {
-  background-color: #081119;
+  background-color: #0D0F11;
   border-top: 1px solid var(--border-subtle);
   padding: 22px 0 18px;
 }
